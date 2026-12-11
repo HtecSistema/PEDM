@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>ADMIP 360 - Planejamento e Diagnóstico</title>
 <link rel="stylesheet" href="anexo.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1e3a5f">
 </head>
 <body>
 <div class="top">
@@ -198,5 +200,26 @@
 
 <div id="toast" class="toast"></div>
 <script src="anexo.js"></script>
+<script>
+// ===== VERIFICAR VERSAO NOVA - SÓ MUDA NO version.json =====
+async function verificarAtualizacao(){
+  try{
+    const resp = await fetch('version.json?t=' + Date.now());
+    const dados = await resp.json();
+    if(!dados.versao) return;
+    const versaoSalva = localStorage.getItem('admip_versao');
+    if(!versaoSalva){
+      localStorage.setItem('admip_versao', dados.versao);
+      return;
+    }
+    if(dados.versao !== versaoSalva){
+      localStorage.setItem('admip_versao', dados.versao);
+      toast('🔄 Versão nova! Atualizando...');
+      setTimeout(()=>{ location.reload(); }, 1500);
+    }
+  }catch(e){}
+}
+window.addEventListener('load', verificarAtualizacao);
+</script>
 </body>
 </html>
