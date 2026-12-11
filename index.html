@@ -30,11 +30,14 @@
 <div id="anexo1" class="card ativo">
   <h2>ANEXO I - Ficha do Projeto</h2><p class="sub">Preencha todos os campos</p>
   <div class="acoes">
-    <button class="btn-salvar" onclick="salvar('anexo1')">💾 Salvar</button>
+    <button class="btn-salvar" onclick="salvarRascunho('anexo1')">📝 Salvar Rascunho</button>
+    <button class="btn-salvar" onclick="abrirJuntar('anexo1')">🔗 Juntar</button>
+    <button class="btn-salvar" onclick="concluirAutenticar('anexo1')">✅ Concluir e Autenticar</button>
     <button class="btn-limpar" onclick="limparAnexo('anexo1')">🧹 Limpar</button>
     <button class="btn-pesq" onclick="togglePesquisa('anexo1')">🔍 Pesquisar</button>
   </div>
   <div id="pesq-anexo1" class="pesquisa"><input id="busca-anexo1" placeholder="Pesquisar salvos..." oninput="listar('anexo1')"><div id="lista-anexo1"></div></div>
+  <div id="juntar-anexo1" class="pesquisa" style="display:none"><b>🔗 Juntar rascunhos - mesmo departamento / congregação</b><div id="lista-juntar-anexo1"></div><button class="btn-salvar" onclick="confirmarJuntar('anexo1')">Juntar selecionados</button></div>
 <h3>Identificação</h3>
 <div class="linha-data">
   <div>
@@ -98,11 +101,14 @@
 <div id="anexo2" class="card">
   <h2>ANEXO II - Diagnóstico e Atividades da Congregação/Departamento</h2><p class="sub">Cada departamento deverá preencher:</p>
   <div class="acoes">
-    <button class="btn-salvar" onclick="salvar('anexo2')">💾 Salvar</button>
+    <button class="btn-salvar" onclick="salvarRascunho('anexo2')">📝 Salvar Rascunho</button>
+    <button class="btn-salvar" onclick="abrirJuntar('anexo2')">🔗 Juntar</button>
+    <button class="btn-salvar" onclick="concluirAutenticar('anexo2')">✅ Concluir e Autenticar</button>
     <button class="btn-limpar" onclick="limparAnexo('anexo2')">🧹 Limpar</button>
     <button class="btn-pesq" onclick="togglePesquisa('anexo2')">🔍 Pesquisar</button>
   </div>
   <div id="pesq-anexo2" class="pesquisa"><input id="busca-anexo2" placeholder="Pesquisar salvos..." oninput="listar('anexo2')"><div id="lista-anexo2"></div></div>
+  <div id="juntar-anexo2" class="pesquisa" style="display:none"><b>🔗 Juntar rascunhos - mesmo departamento / congregação</b><div id="lista-juntar-anexo2"></div><button class="btn-salvar" onclick="confirmarJuntar('anexo2')">Juntar selecionados</button></div>
   <h3>1. Identificação - Travado, edita só no Anexo I</h3>
   <div class="linha-data"><div><label style="margin-top:0">Nome da congregação:</label><input data-sync="congregacao" readonly></div><div><label style="margin-top:0">Nome do dirigente:</label><input data-sync="dirigente" readonly></div></div>
   <div class="linha-data"><div><label style="margin-top:0">Nome do departamento:</label><input data-sync="departamento" readonly></div><div><label style="margin-top:0">Coordenador:</label><input data-sync="coordenador" readonly></div></div>
@@ -141,11 +147,14 @@
   <h2>ANEXO III - Acompanhamento do Planejamento Estratégico Anual</h2>
   <p class="sub">É um ponderado mensal pra análise de metas no intuito de identificar progressão e corrigir déficit para o ano seguinte</p>
   <div class="acoes">
-    <button class="btn-salvar" onclick="salvar('anexo3')">💾 Salvar</button>
+    <button class="btn-salvar" onclick="salvarRascunho('anexo3')">📝 Salvar Rascunho</button>
+    <button class="btn-salvar" onclick="abrirJuntar('anexo3')">🔗 Juntar</button>
+    <button class="btn-salvar" onclick="concluirAutenticar('anexo3')">✅ Concluir e Autenticar</button>
     <button class="btn-limpar" onclick="limparAnexo('anexo3')">🧹 Limpar</button>
     <button class="btn-pesq" onclick="togglePesquisa('anexo3')">🔍 Pesquisar</button>
   </div>
   <div id="pesq-anexo3" class="pesquisa"><input id="busca-anexo3" placeholder="Pesquisar salvos..." oninput="listar('anexo3')"><div id="lista-anexo3"></div></div>
+  <div id="juntar-anexo3" class="pesquisa" style="display:none"><b>🔗 Juntar rascunhos - mesmo departamento / congregação</b><div id="lista-juntar-anexo3"></div><button class="btn-salvar" onclick="confirmarJuntar('anexo3')">Juntar selecionados</button></div>
   <h3>Identificação - Travado, edita só no Anexo I</h3>
   <div class="linha-data"><div><label style="margin-top:0">Nome da congregação:</label><input data-sync="congregacao" readonly></div><div><label style="margin-top:0">Nome do dirigente:</label><input data-sync="dirigente" readonly></div></div>
   <div class="linha-data"><div><label style="margin-top:0">Nome do departamento:</label><input data-sync="departamento" readonly></div><div><label style="margin-top:0">Coordenador / Responsável:</label><input data-sync="coordenador" readonly></div></div>
