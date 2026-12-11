@@ -201,6 +201,11 @@
 <div id="toast" class="toast"></div>
 <script src="anexo.js"></script>
 <script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+<script>
 // ===== VERIFICAR VERSAO NOVA - SÓ MUDA NO version.json =====
 async function verificarAtualizacao(){
   try{
