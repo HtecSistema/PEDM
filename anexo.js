@@ -39,6 +39,36 @@ function confirmar(msg){
   });
 }
 
+// ===== RASCUNHO AUTOMATICO - DIGITOU JA GUARDA, FECHOU VOLTA TUDO =====
+function chaveRascunhoAuto(id){ return 'admip_rascunho_auto_'+id; }
+function initRascunhoAuto(){
+  ['anexo1','anexo2','anexo3'].forEach(function(id){
+    var campos = getCampos(id);
+    // Restaura o que ficou digitado sem salvar
+    try{
+      var salvo = JSON.parse(localStorage.getItem(chaveRascunhoAuto(id))||'null');
+      if(salvo && salvo.length){
+        var todosVazios = campos.every(function(c){ return (c.value||'').trim()===''; });
+        if(todosVazios){
+          campos.forEach(function(c,i){ if(salvo[i]!==undefined) c.value = salvo[i]; });
+        }
+      }
+    }catch(e){}
+    // Salva a cada letra
+    campos.forEach(function(c){
+      c.addEventListener('input', function(){
+        try{ localStorage.setItem(chaveRascunhoAuto(id), JSON.stringify(campos.map(function(x){ return x.value||''; }))); }catch(e){}
+      });
+      c.addEventListener('change', function(){
+        try{ localStorage.setItem(chaveRascunhoAuto(id), JSON.stringify(campos.map(function(x){ return x.value||''; }))); }catch(e){}
+      });
+    });
+  });
+}
+function limparRascunhoAuto(id){
+  try{ localStorage.removeItem(chaveRascunhoAuto(id)); }catch(e){}
+}
+
 // ===== ENVIA 1 E ESPERA A PLANILHA CONFIRMAR =====
 async function enviarUm(item){
   for(let tentativa=1; tentativa<=3; tentativa++){
@@ -46,7 +76,7 @@ async function enviarUm(item){
       const resp = await fetch(URL_SHEETS, {
         method:'POST',
         headers:{'Content-Type':'text/plain;charset=utf-8'},
-        body: JSON.stringify({aba:item.aba, valores:item.valores, id:item.id, acao:item.acao||'salvar', linha:item.linha, foneDirigente:item.foneDirigente||'', codigoAutenticacao:item.codigoAutenticacao||'', codigoAlteracao:item.codigoAlteracao||''})
+        body: JSON.stringify({aba:item.aba, valores:item.valores, id:item.id, acao:item.acao||'salvar', linha:item.linha, foneDirigente:item.foneDirigente||'', codigoAutenticacao:item.codigoAutenticacao||'', codigoAlteracao:item.codigoAlteracao||'', idsRascunhos:item.idsRascunhos||[]})
       });
       const texto = await resp.text();
       let dados = {};
@@ -60,52 +90,190 @@ async function enviarUm(item){
   return false;
 }
 
-async function salvar(id){
+function montarValores(id){
+  const campos = getCampos(id);
+  const valores = campos.map(c=>c.value||'');
+  // Ultimo valor = quem preencheu, pro script nao comer a Observacao
+  const dirigente = (document.querySelector('#'+id+' [data-sync="dirigente"]')?.value || document.getElementById('input-dirigente')?.value || '').trim();
+  valores.push(dirigente);
+  return {campos: campos, valores: valores};
+}
 
-// Trava: congregação tem que ser da lista
+function validarCongregacao(){
   const congInput = document.querySelector('#anexo1 .busca-cong');
   if(congInput && congInput.value.trim() !== ''){
     if(!LISTA_CONGREGACOES.includes(congInput.value.trim())){
       toast('⚠️ Escolha uma congregação da lista!');
       congInput.value = '';
       congInput.focus();
-      return;
+      return false;
     }
   }
   if(congInput && congInput.value.trim() === ''){
     toast('⚠️ Escolha uma congregação da lista!');
     congInput.focus();
-    return;
+    return false;
   }
+  return true;
+}
 
-  const campos=getCampos(id);
-  const valores=campos.map(c=>c.value||'');
+async function salvarRascunho(id){
+  if(!validarCongregacao()) return;
+  const montado = montarValores(id);
+  const campos = montado.campos;
+  const valores = montado.valores;
   if(valores.join('').trim()===''){ toast('Preencha algo antes de salvar'); return; }
   const titulo = valores.find(v=>v.trim()!=='')||'Sem título';
-  const item = {aba:nomeAba(id), anexo:id, titulo:titulo, data:new Date().toLocaleString('pt-BR'), valores:valores, id:gerarId(), acao:'salvar', foneDirigente:(document.getElementById('zap-dirigente-projeto')?.value||''), codigoAutenticacao:codigoAtual||'', codigoAlteracao:codigoAlteracao||''};
-
+  const item = {aba:nomeAba(id), anexo:id, titulo:titulo, data:new Date().toLocaleString('pt-BR'), valores:valores, id:gerarId(), acao:'salvar_rascunho', foneDirigente:(document.getElementById('zap-dirigente-projeto')?.value||''), codigoAutenticacao:'', codigoAlteracao:''};
   if(navigator.onLine){
-    toast('⏳ Enviando, aguardando confirmação...');
+    toast('⏳ Salvando rascunho...');
     const ok = await enviarUm(item);
     if(ok){
-      toast('✅ Salvo e confirmado na Base de Dados!');
-      campos.forEach(c=>{ if(!c.hasAttribute('data-sync')) c.value=''; });
+      toast('📝 Rascunho salvo na guia Rascunhos!');
       return;
     }
     toast('⚠️ Não confirmou, ficou salvo no aparelho');
   }
-
-  // Offline ou sem confirmação: fica no aparelho
   const lista=getSalvos(id);
   lista.unshift(item);
   localStorage.setItem(getChave(id), JSON.stringify(lista));
   const pend=getPendentes();
   pend.push(item);
   setPendentes(pend);
-  toast('📱 Sem internet - Salvo só no celular, vai sincronizar depois');
+  toast('📱 Sem internet - Rascunho só no celular, vai sincronizar depois');
   listar(id);
   verificarPendentes();
 }
+
+// Mantido pra nao quebrar nada que ainda chame salvar()
+async function salvar(id){ return salvarRascunho(id); }
+
+// ===== JUNTAR RASCUNHOS DO MESMO DEPARTAMENTO / CONGREGACAO =====
+let idsJuntarSelecionados = [];
+let rascunhosJuntar = [];
+async function abrirJuntar(id){
+  const box = document.getElementById('juntar-'+id);
+  if(!box) return;
+  const estaAberto = box.style.display !== 'none';
+  if(estaAberto){ box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  const div = document.getElementById('lista-juntar-'+id);
+  div.innerHTML = '⏳ Buscando rascunhos...';
+  idsJuntarSelecionados = [];
+  rascunhosJuntar = [];
+  try{
+    const resp = await fetch(URL_SHEETS + '?action=listar&aba=Rascunhos&t=' + Date.now());
+    const dados = await resp.json();
+    const todos = dados.data || [];
+    const abaNome = nomeAba(id);
+    // So do mesmo anexo, mesma congregacao e mesmo departamento do que esta na tela
+    const campos = getCampos(id);
+    const congAtual = (campos[0]?.value||'').trim();
+    const deptAtual = (campos[2]?.value||'').trim();
+    const filtrados = todos.filter(function(r){
+      if(r.anexo !== abaNome) return false;
+      var v = r.valores || [];
+      var cong = (v[0]||'').trim();
+      var dept = (v[2]||'').trim();
+      if(congAtual && cong !== congAtual) return false;
+      if(deptAtual && dept !== deptAtual) return false;
+      return true;
+    });
+    if(!filtrados.length){ div.innerHTML = '<div class="vazio">Nenhum rascunho desse departamento / congregação.</div>'; return; }
+    rascunhosJuntar = filtrados;
+    div.innerHTML = '';
+    filtrados.forEach(function(r, idx){
+      var v = r.valores || [];
+      var titulo = v.find(function(x){ return (x||'').trim()!==''; }) || 'Sem título';
+      var label = document.createElement('label');
+      label.style.display = 'block';
+      label.style.margin = '6px 0';
+      label.innerHTML = '<input type="checkbox" data-juntar-idx="'+idx+'"> <b>'+titulo+'</b> <span style="opacity:.6;font-size:12px">- '+(v[0]||'')+' / '+(v[2]||'')+'</span>';
+      div.appendChild(label);
+    });
+  }catch(e){
+    div.innerHTML = '<div class="vazio">Sem internet pra buscar rascunhos. Tenta de novo com internet.</div>';
+  }
+}
+async function confirmarJuntar(id){
+  const checks = document.querySelectorAll('#juntar-'+id+' input[type="checkbox"]:checked');
+  if(!checks.length){ toast('Marca pelo menos 1 rascunho pra juntar'); return; }
+  const ok = await confirmar('Juntar os rascunhos selecionados neste formulário?');
+  if(!ok) return;
+  const campos = getCampos(id);
+  idsJuntarSelecionados = [];
+  checks.forEach(function(ch){
+    const idx = Number(ch.getAttribute('data-juntar-idx'));
+    const r = rascunhosJuntar[idx];
+    if(!r) return;
+    idsJuntarSelecionados.push(r.id);
+    const vals = r.valores || [];
+    // Junta campo por campo: se esta vazio, pega do rascunho. Se os dois tem e sao diferentes, concatena.
+    campos.forEach(function(c, i){
+      const novo = (vals[i]||'').trim();
+      if(!novo) return;
+      const atual = (c.value||'').trim();
+      if(!atual) c.value = novo;
+      else if(atual !== novo && !atual.includes(novo)) c.value = atual + '\n---\n' + novo;
+    });
+  });
+  // Salva o rascunho automatico com o que juntou
+  try{ localStorage.setItem(chaveRascunhoAuto(id), JSON.stringify(campos.map(function(x){ return x.value||''; }))); }catch(e){}
+  document.getElementById('juntar-'+id).style.display = 'none';
+  toast('🔗 Juntado! Confere e aperta Concluir e Autenticar.');
+}
+
+// ===== CONCLUIR E AUTENTICAR - SO FINAL VAI PRO ANEXO OFICIAL =====
+async function concluirAutenticar(id){
+  if(!validarCongregacao()) return;
+  const montado = montarValores(id);
+  const campos = montado.campos;
+  const valores = montado.valores;
+  if(valores.join('').trim()===''){ toast('Preencha algo antes de concluir'); return; }
+  // Se ainda tem campo vazio, pergunta se quer concluir mesmo
+  const vazios = campos.filter(function(c){ return (c.value||'').trim()===''; }).length;
+  if(vazios > 0){
+    const ok = await confirmar('Ainda tem '+vazios+' campo(s) vazio(s). Quer concluir mesmo assim?');
+    if(!ok) return;
+  }
+  // AnexoI so conclui autenticado
+  if(id === 'anexo1'){
+    const check = document.getElementById('check-dirigente');
+    if(!check || !check.checked){
+      toast('⚠️ Precisa autenticar o dirigente no Zap antes de concluir!');
+      abrirModalZap();
+      return;
+    }
+    if(!codigoAtual){
+      toast('⚠️ Precisa autenticar o dirigente no Zap antes de concluir!');
+      abrirModalZap();
+      return;
+    }
+  }
+  const ok2 = await confirmar('Já concluiu de verdade? Depois de autenticar vai ficar só 1 oficial e os rascunhos vão ser apagados.');
+  if(!ok2) return;
+  const titulo = valores.find(v=>v.trim()!=='')||'Sem título';
+  const item = {aba:nomeAba(id), anexo:id, titulo:titulo, data:new Date().toLocaleString('pt-BR'), valores:valores, id:gerarId(), acao:'concluir', foneDirigente:(document.getElementById('zap-dirigente-projeto')?.value||''), codigoAutenticacao:codigoAtual||'', codigoAlteracao:codigoAlteracao||'', idsRascunhos:idsJuntarSelecionados.slice()};
+  if(!navigator.onLine){ toast('⚠️ Precisa de internet pra concluir e autenticar!'); return; }
+  toast('⏳ Concluindo e autenticando...');
+  const ok = await enviarUm(item);
+  if(ok){
+    toast('✅ Concluído e autenticado! Ficou só 1 oficial.');
+    idsJuntarSelecionados = [];
+    limparRascunhoAuto(id);
+    campos.forEach(c=>{ if(!c.hasAttribute('data-sync')) c.value=''; });
+    const check2 = document.getElementById('check-dirigente');
+    if(check2) check2.checked = false;
+    const badge = document.getElementById('badge-dirigente');
+    if(badge) badge.textContent = '⏳ Pendente';
+    const authBox = document.getElementById('auth-dirigente');
+    if(authBox) authBox.classList.remove('verificado');
+    codigoAtual = '';
+    return;
+  }
+  toast('⚠️ Não confirmou. Tenta de novo.');
+}
+
 async function limparAnexo(id){
   const ok = await confirmar('Limpar só este anexo?');
   if(!ok) return;
@@ -113,6 +281,7 @@ async function limparAnexo(id){
   getCampos(id).forEach(c=>{ c.value=''; });
   document.querySelectorAll('[data-sync]').forEach(c=>{ c.value=''; });
   try{ localStorage.removeItem('admip_ident'); }catch(e){}
+  limparRascunhoAuto(id);
   toast('🧹 Anexo limpo');
 }
 function togglePesquisa(id){
@@ -320,6 +489,7 @@ function initBuscaCong(){
 window.addEventListener('load', verificarPendentes);
 window.addEventListener('load', initEnum);
 window.addEventListener('load', initSyncIdent);
+window.addEventListener('load', initRascunhoAuto);
 window.addEventListener('load', carregarCongregacoes);
 window.addEventListener('online', verificarPendentes);
 window.addEventListener('online', sincronizarTudo);
