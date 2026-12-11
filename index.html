@@ -45,13 +45,24 @@
       <div id="lista-congregacoes" class="lista-sugestoes"></div>
     </div>
   </div>
-  <div>
-    <label style="margin-top:0">Nome do dirigente:</label>
-    <input data-sync="dirigente">
-  </div>
+
+<div>
+ <div>
+  <label style="margin-top:0">Nome do dirigente:</label>
+  <input data-sync="dirigente" id="input-dirigente">
 </div>
+</div>
+  </div>
   <div class="linha-data"><div><label style="margin-top:0">Nome do departamento:</label><select data-sync="departamento"><option value="">Selecione...</option><option>BRASA VIVA</option><option>EBD - ESCOLA BIBLICA DOMINICAL</option><option>HEROINAS DA FE</option><option>HEROIS DA FE</option><option>JARDIM DE DEUS</option><option>MISSOES</option><option>NOVO DISCIPULO</option><option>SEADEMIP</option><option>SHALOM</option><option>TARDE DA VITORIA</option></select></div><div><label style="margin-top:0">Coordenador / Responsável:</label><input data-sync="coordenador"></div></div>
-  <label>Nome do projeto:</label><input>
+    <div class="linha-data">
+    <div>
+      <label style="margin-top:0">Nome do projeto:</label><input>
+    </div>
+    <div style="flex:0 0 165px;max-width:165px">
+      <label style="margin-top:0">Zap do dirigente:</label>
+      <input id="zap-dirigente-projeto" inputmode="tel" placeholder="(91) 98603-2155" maxlength="15" oninput="formatarZap(this)">
+    </div>
+  </div>
   <label>Prioridade institucional relacionada:</label><p class="sub" style="margin-bottom:5px">Fale do grau de importância e urgência que o projeto possui em relação aos objetivos do ministério e sua missão:</p><textarea class="enum"></textarea>
   <label>Justificativa:</label><p class="sub" style="margin-bottom:5px">Explique porque o projeto é necessário, qual solução traz:</p><textarea class="enum"></textarea>
   <label>Objetivo geral:</label><p class="sub" style="margin-bottom:5px">Alcance geral do projeto, e impactos e mudanças que o projeto vai contribuir:</p><textarea class="enum"></textarea>
@@ -68,6 +79,18 @@
   <label>Resultado esperado:</label><p class="sub" style="margin-bottom:5px">Quando o projeto for executado ele produzirá quais resultados? Qual a expectativa? Qual a projeção?</p><textarea class="enum"></textarea>
   <label>Aprovação da autoridade competente:</label><p class="sub" style="margin-bottom:5px">Significa a validação formal e oficial do projeto pela diretoria do ministério; podendo haver algumas mudanças:</p><input>
   <label>Faça aqui suas observações:</label><textarea class="enum"></textarea>
+
+  <!-- ===== CHECK DO DIRIGENTE - DEPOIS DAS OBSERVAÇÕES ===== -->
+  <div class="auth-mini" id="auth-dirigente">
+    <label class="check-mini">
+      <input type="checkbox" id="check-dirigente" disabled>
+      <span class="checkmark-mini"></span>
+      <b>Ciente e de acordo</b>
+    </label>
+    <span class="badge-mini" id="badge-dirigente">⏳ Pendente</span>
+    <button type="button" class="btn-auth-mini" onclick="abrirModalZap('dirigente')">📲 Autenticar via Zap</button>
+  </div>
+  <!-- ===== FIM ===== -->
 </div>
 
 <div id="anexo2" class="card">
@@ -151,6 +174,28 @@
     </div>
   </div>
 </div>
+
+<div id="modalZap" class="modal-confirm" style="display:none">
+  <div class="modal-caixa" style="text-align:left">
+    <h3 style="margin:0">📲 Autenticar Dirigente</h3>
+    <p class="sub">Informe o whatsapp, envie o código e digite aqui:</p>
+    <label>WhatsApp do dirigente:</label>
+    <input id="zap-modal" inputmode="tel" placeholder="(91) 99999-9999" maxlength="15" oninput="formatarZap(this)" style="margin-bottom:8px">
+    <button type="button" class="btn-zap" onclick="enviarCodigoModal()">📲 Enviar código no Zap</button>
+
+<label style="margin-top:12px">Código que chegou no Zap dele:</label>
+    <input id="codigo-modal" inputmode="numeric" maxlength="6" placeholder="000000" style="margin-bottom:6px">
+
+    <!-- ===== MENSAGEM DE CÓDIGO ERRADO - APARECE AQUI MESMO ===== -->
+    <div id="erro-codigo" style="display:none;background:#fef2f2;border:1px solid #fecaca;color:#dc2626;font-size:12px;font-weight:700;padding:8px 10px;border-radius:8px;margin-bottom:10px">⚠️ Código inconforme com o enviado. Confere e digita de novo.</div>
+    <!-- ===== FIM ===== -->
+      <div class="modal-botoes">
+      <button class="btn-cancelar" onclick="fecharModalZap()">Cancelar</button>
+      <button class="btn-ok" onclick="confirmarCodigoModal()">✅ Confirmar</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 <script src="anexo.js"></script>
 </body>
