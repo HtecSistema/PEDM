@@ -1,3 +1,4 @@
+// ===== nao faça nada por conta proria =====
 const URL_SHEETS = "https://script.google.com/macros/s/AKfycbxqDWmeLp7TmysNqNDfhyBuw-cyW-q3UiMkHBDtuwih2VRDbJtY1W7cAtrbeEd48sRbEQ/exec";
 const URL_IGREJAS = "https://script.google.com/macros/s/AKfycbxLXw-nu5oXXtjE8HKik_W_bbT9CGjTNJWw-dUm4wWYv-hjcz1dOhMHLxoUTRHGJA3D0A/exec";
 const CHAVE_PEND = 'anexos_pendentes';
@@ -13,7 +14,7 @@ function toast(msg){
   const t=document.getElementById('toast'); t.textContent=msg; t.style.display='block';
   setTimeout(()=>t.style.display='none',3000);
 }
-function getCampos(id){ return Array.from(document.querySelectorAll('#'+id+' input:not([id^="busca"]), #'+id+' textarea, #'+id+' select')); }
+function getCampos(id){ return Array.from(document.querySelectorAll('#'+id+' input:not([id^="busca"]):not(#zap-dirigente-projeto):not(#check-dirigente), #'+id+' textarea, #'+id+' select')); }
 function getChave(id){ return 'anexos_'+id; }
 function getSalvos(id){ try{ return JSON.parse(localStorage.getItem(getChave(id))||'[]'); }catch(e){ return []; } }
 function getPendentes(){ try{ return JSON.parse(localStorage.getItem(CHAVE_PEND)||'[]'); }catch(e){ return []; } }
@@ -45,26 +46,43 @@ async function enviarUm(item){
       const resp = await fetch(URL_SHEETS, {
         method:'POST',
         headers:{'Content-Type':'text/plain;charset=utf-8'},
-        body: JSON.stringify({aba:item.aba, valores:item.valores, id:item.id, acao:item.acao||'salvar', linha:item.linha})
+        body: JSON.stringify({aba:item.aba, valores:item.valores, id:item.id, acao:item.acao||'salvar', linha:item.linha, foneDirigente:item.foneDirigente||'', codigoAutenticacao:item.codigoAutenticacao||'', codigoAlteracao:item.codigoAlteracao||''})
       });
       const texto = await resp.text();
       let dados = {};
       try{ dados = JSON.parse(texto); }catch(e){}
       if(dados.result === 'ok' || dados.result === 'ja_salvo'){
-        return true; // confirmado 100%
+        return true;
       }
     }catch(e){}
     if(tentativa<3) await new Promise(r=>setTimeout(r, 2000*tentativa));
   }
-  return false; // não confirmou, fica no aparelho
+  return false;
 }
 
 async function salvar(id){
+
+// Trava: congregação tem que ser da lista
+  const congInput = document.querySelector('#anexo1 .busca-cong');
+  if(congInput && congInput.value.trim() !== ''){
+    if(!LISTA_CONGREGACOES.includes(congInput.value.trim())){
+      toast('⚠️ Escolha uma congregação da lista!');
+      congInput.value = '';
+      congInput.focus();
+      return;
+    }
+  }
+  if(congInput && congInput.value.trim() === ''){
+    toast('⚠️ Escolha uma congregação da lista!');
+    congInput.focus();
+    return;
+  }
+
   const campos=getCampos(id);
   const valores=campos.map(c=>c.value||'');
   if(valores.join('').trim()===''){ toast('Preencha algo antes de salvar'); return; }
   const titulo = valores.find(v=>v.trim()!=='')||'Sem título';
-  const item = {aba:nomeAba(id), anexo:id, titulo:titulo, data:new Date().toLocaleString('pt-BR'), valores:valores, id:gerarId(), acao:'salvar'};
+  const item = {aba:nomeAba(id), anexo:id, titulo:titulo, data:new Date().toLocaleString('pt-BR'), valores:valores, id:gerarId(), acao:'salvar', foneDirigente:(document.getElementById('zap-dirigente-projeto')?.value||''), codigoAutenticacao:codigoAtual||'', codigoAlteracao:codigoAlteracao||''};
 
   if(navigator.onLine){
     toast('⏳ Enviando, aguardando confirmação...');
@@ -244,10 +262,11 @@ async function carregarCongregacoes(){
     LISTA_CONGREGACOES = [...new Set(lista.map(v=>String(v||'').trim()).filter(v=>v!==''))].sort();
   }catch(e){ LISTA_CONGREGACOES = []; }
   document.querySelectorAll('.aviso-cong').forEach(el=>{
-    el.textContent = LISTA_CONGREGACOES.length + ' congregações carregadas';
+    el.textContent = LISTA_CONGREGACOES.length + '';
   });
   initBuscaCong();
 }
+
 function initBuscaCong(){
   const input = document.querySelector('#anexo1 .busca-cong');
   const caixa = document.getElementById('lista-congregacoes');
@@ -283,10 +302,21 @@ function initBuscaCong(){
       mostrar(LISTA_CONGREGACOES.slice(0,30));
     }
   });
+  input.addEventListener('blur', ()=>{
+    setTimeout(()=>{
+      const v = input.value.trim();
+      if(v !== '' && !LISTA_CONGREGACOES.includes(v)){
+        input.value = '';
+        document.querySelectorAll('[data-sync="congregacao"]').forEach(outro=>{ outro.value = ''; });
+        toast('⚠️ Essa congregação não está na lista!');
+      }
+    }, 200);
+  });
   document.addEventListener('click', (e)=>{
     if(e.target!==input && !caixa.contains(e.target)) caixa.style.display='none';
   });
 }
+
 window.addEventListener('load', verificarPendentes);
 window.addEventListener('load', initEnum);
 window.addEventListener('load', initSyncIdent);
@@ -294,3 +324,55 @@ window.addEventListener('load', carregarCongregacoes);
 window.addEventListener('online', verificarPendentes);
 window.addEventListener('online', sincronizarTudo);
 window.addEventListener('offline', verificarPendentes);
+
+let codigoAtual = '';
+let codigoAlteracao = '';
+function abrirModalZap(){
+  const foneCampo = document.getElementById('zap-dirigente-projeto');
+  if(foneCampo && foneCampo.value) document.getElementById('zap-modal').value = foneCampo.value;
+  document.getElementById('modalZap').style.display='flex';
+  document.getElementById('zap-modal').focus();
+}
+function fecharModalZap(){
+  document.getElementById('modalZap').style.display='none';
+}
+function enviarCodigoModal(){
+  let zap = (document.getElementById('zap-dirigente-projeto')?.value || document.getElementById('zap-modal').value || '').replace(/\D/g,'');
+  if(zap.length < 10){ toast('⚠️ Digite o Zap com DDD!'); return; }
+  if(zap.length === 10 || zap.length === 11) zap = '55' + zap;
+  codigoAtual = String(Math.floor(100000 + Math.random()*900000));
+  const msg = `Ola! Codigo ADMIP 360 - Dirigente:\n\nCodigo: ${codigoAtual}\n\nDigite esse codigo no formulario para confirmar que voce esta ciente e de acordo.`;
+  window.open('https://wa.me/'+zap+'?text='+encodeURIComponent(msg),'_blank');
+  toast('📲 Código gerado! Aperta ENVIAR no Zap');
+  document.getElementById('codigo-modal').focus();
+}
+
+function confirmarCodigoModal(){
+  const dig = (document.getElementById('codigo-modal').value||'').trim();
+  if(dig !== '' && dig === codigoAtual){
+    document.getElementById('erro-codigo').style.display='none';
+    document.getElementById('check-dirigente').checked = true;
+    document.getElementById('badge-dirigente').textContent = '✅ Autenticado';
+    document.getElementById('auth-dirigente').classList.add('verificado');
+    fecharModalZap();
+    toast('✅ Dirigente autenticado!');
+  } else {
+    document.getElementById('erro-codigo').style.display='block';
+    document.getElementById('codigo-modal').value='';
+    document.getElementById('codigo-modal').focus();
+  }
+}
+
+function formatarZap(el){
+  let v = el.value.replace(/\D/g,'').slice(0,11);
+  if(v.length > 10){
+    v = '(' + v.slice(0,2) + ') ' + v.slice(2,7) + '-' + v.slice(7,11);
+  } else if(v.length > 6){
+    v = '(' + v.slice(0,2) + ') ' + v.slice(2,6) + '-' + v.slice(6);
+  } else if(v.length > 2){
+    v = '(' + v.slice(0,2) + ') ' + v.slice(2);
+  } else if(v.length > 0){
+    v = '(' + v;
+  }
+  el.value = v;
+}
