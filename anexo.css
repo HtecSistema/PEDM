@@ -208,3 +208,24 @@ body{
 @media (min-width:1025px){
   .acoes{ max-width:50% !important; }
 }
+
+/* Mensagem no meio da tela, não embaixo */
+.toast{
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  bottom: auto;
+  background: #0f172a;
+  color: #fff;
+  padding: 16px 20px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  max-width: 90%;
+  width: auto;
+  z-index: 9999;
+  box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  pointer-events: none;
+}
