@@ -130,6 +130,7 @@ async function salvarRascunho(id){
     const ok = await enviarUm(item);
     if(ok){
       toast('📝 Rascunho salvo na guia Rascunhos!');
+      travarIdent();
       return;
     }
     toast('⚠️ Não confirmou, ficou salvo no aparelho');
@@ -143,6 +144,7 @@ async function salvarRascunho(id){
   toast('📱 Sem internet - Rascunho só no celular, vai sincronizar depois');
   listar(id);
   verificarPendentes();
+  travarIdent();
 }
 
 // Mantido pra nao quebrar nada que ainda chame salvar()
@@ -259,6 +261,7 @@ async function concluirAutenticar(id){
   const ok = await enviarUm(item);
   if(ok){
     toast('✅ Concluído e autenticado! Ficou só 1 oficial.');
+    travarIdent();
     idsJuntarSelecionados = [];
     limparRascunhoAuto(id);
     campos.forEach(c=>{ if(!c.hasAttribute('data-sync')) c.value=''; });
@@ -274,16 +277,25 @@ async function concluirAutenticar(id){
   toast('⚠️ Não confirmou. Tenta de novo.');
 }
 
+
 async function limparAnexo(id){
+  if(estaTravado()){
+    toast('⚠️ Identificação travada. Pra trocar, usa o botão Trocar de igreja.');
+    // Limpa só os campos do anexo, NÃO apaga congregação / departamento
+    getCampos(id).forEach(c=>{ if(!c.hasAttribute('data-sync')) c.value=''; });
+    limparRascunhoAuto(id);
+    return;
+  }
   const ok = await confirmar('Limpar só este anexo?');
   if(!ok) return;
-  // Limpa TUDO, inclusive congregação, dirigente, departamento e coordenador
   getCampos(id).forEach(c=>{ c.value=''; });
   document.querySelectorAll('[data-sync]').forEach(c=>{ c.value=''; });
   try{ localStorage.removeItem('admip_ident'); }catch(e){}
   limparRascunhoAuto(id);
   toast('🧹 Anexo limpo');
 }
+
+
 function togglePesquisa(id){
   const box=document.getElementById('pesq-'+id);
   box.classList.toggle('mostrar');
@@ -489,6 +501,7 @@ function initBuscaCong(){
 window.addEventListener('load', verificarPendentes);
 window.addEventListener('load', initEnum);
 window.addEventListener('load', initSyncIdent);
+window.addEventListener('load', travarIdent);
 window.addEventListener('load', initRascunhoAuto);
 window.addEventListener('load', carregarCongregacoes);
 window.addEventListener('online', verificarPendentes);
@@ -545,4 +558,62 @@ function formatarZap(el){
     v = '(' + v;
   }
   el.value = v;
+}
+
+
+// ===== TRAVA IGREJA / CONGREGACAO / DEPARTAMENTO POR CELULAR =====
+let codigoTroca = '';
+
+function estaTravado(){
+  try{
+    var ident = JSON.parse(localStorage.getItem('admip_ident')||'{}');
+    return !!(ident.congregacao && ident.departamento);
+  }catch(e){ return false; }
+}
+
+function travarIdent(){
+  if(!estaTravado()) return;
+  var ident = JSON.parse(localStorage.getItem('admip_ident')||'{}');
+  // Trava SÓ congregação + departamento no Anexo I
+  document.querySelectorAll('#anexo1 [data-sync="congregacao"], #anexo1 [data-sync="departamento"]').forEach(function(c){
+    c.readOnly = true;
+    if(c.tagName === 'SELECT') c.disabled = true;
+    c.style.background = '#f1f5f9';
+    c.style.opacity = '0.8';
+  });
+  var topo = document.querySelector('.top .subtitulo');
+  if(topo) topo.textContent = 'Você está em: ' + ident.congregacao + ' / ' + ident.departamento;
+  var btn = document.getElementById('btn-trocar-igreja');
+  if(btn) btn.style.display = 'block';
+}
+
+function destravarIdent(){
+  // 1 - gera código e manda no Zap do dirigente
+  var zap = (document.getElementById('zap-dirigente-projeto')?.value || '').replace(/\D/g,'');
+  if(zap.length < 10){ toast('⚠️ Primeiro preencha o Zap do dirigente!'); return; }
+  if(zap.length === 10 || zap.length === 11) zap = '55' + zap;
+  codigoTroca = String(Math.floor(100000 + Math.random()*900000));
+  var msg = 'Ola! Codigo ADMIP 360 - Trocar igreja:\n\nCodigo: ' + codigoTroca + '\n\nDigite esse codigo no formulario para liberar a troca de igreja / departamento.';
+  window.open('https://wa.me/'+zap+'?text='+encodeURIComponent(msg),'_blank');
+  toast('📲 Código enviado no Zap do dirigente!');
+  // 2 - pede o código que chegou
+  setTimeout(function(){
+    var codigo = prompt('Digite o código que chegou no Zap do dirigente:');
+    if(codigo && codigo.trim() === codigoTroca){
+      localStorage.removeItem('admip_ident');
+      document.querySelectorAll('#anexo1 [data-sync="congregacao"], #anexo1 [data-sync="departamento"]').forEach(function(c){
+        c.readOnly = false;
+        c.disabled = false;
+        c.value = '';
+        c.style.background = '';
+        c.style.opacity = '1';
+      });
+      // Volta o titulo normal
+      var topo = document.querySelector('.top .subtitulo');
+      if(topo) topo.textContent = 'PEDM - Planejamento Estratégico e Diagnóstico do Ministério';
+      toast('Pode trocar agora. Depois que salvar, vai travar de novo.');
+    } else {
+      toast('⚠️ Código errado. Não pode trocar.');
+    }
+  }, 500);
 }
