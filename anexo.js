@@ -5,6 +5,12 @@ const CHAVE_PEND = 'anexos_pendentes';
 
 function aba(id,btn){
   document.querySelectorAll('.card').forEach(c=>c.classList.remove('ativo'));
+
+  document.querySelectorAll('#anexo1 [data-sync]').forEach(function(origem){
+    if(!origem.value) return;
+    document.querySelectorAll('[data-sync="'+origem.getAttribute('data-sync')+'"]').forEach(function(destino){ destino.value = origem.value; });
+  });
+
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('ativo'));
   document.getElementById(id).classList.add('ativo');
   btn.classList.add('ativo');
