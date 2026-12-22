@@ -15,7 +15,7 @@ body{font-family:Arial,sans-serif;background:#f1f5f9;color:#0f172a;padding-botto
 .banner button.sec{background:#fff;color:#0f172a;border:1px solid #0f172a;margin-top:6px}
 .card{display:none;padding:14px 12px;overflow:visible !important}
 .card.ativo{display:block}
-.card h2{font-size:14px;text-transform:uppercase;margin-bottom:6px}
+.card h2{font-size:11px;text-transform:uppercase;margin-bottom:6px}
 .card p.sub{font-size:11px;color:#64748b;margin-bottom:10px}
 h3{font-size:12px;margin:20px 0 8px;background:#0f172a;color:#fff;padding:8px 10px;border-radius:8px;text-transform:uppercase}
 label{display:block;font-size:12px;font-weight:700;margin:12px 0 5px;color:#334155}
