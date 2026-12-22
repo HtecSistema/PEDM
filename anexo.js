@@ -124,12 +124,13 @@ async function salvarRascunho(id){
   const valores = montado.valores;
   if(valores.join('').trim()===''){ toast('Preencha algo antes de salvar'); return; }
   const titulo = valores.find(v=>v.trim()!=='')||'Sem título';
-  const item = {aba:nomeAba(id), anexo:id, titulo:titulo, data:new Date().toLocaleString('pt-BR'), valores:valores, id:gerarId(), acao:'salvar_rascunho', foneDirigente:(document.getElementById('zap-dirigente-projeto')?.value||''), foneCoordenador:(document.getElementById('zap-coordenador-projeto')?.value||''), codigoAutenticacao:'', codigoAlteracao:''};
+  const item = {aba:nomeAba(id), anexo:id, titulo:titulo, data:new Date().toLocaleString('pt-BR'), valores:valores, id:gerarId(), acao:'salvar_rascunho', foneDirigente:(document.getElementById('zap-dirigente-projeto')?.value||''), foneCoordenador:(document.getElementById('zap-coordenador-projeto')?.value||''), codigoAutenticacao:'', codigoAlteracao:'', idsRascunhos:idsJuntarSelecionados.slice()}; 
   if(navigator.onLine){
     toast('⏳ Salvando rascunho...');
     const ok = await enviarUm(item);
     if(ok){
       toast('📝 Rascunho salvo na guia Rascunhos!');
+      idsJuntarSelecionados = [];
       travarIdent();
       return;
     }
@@ -238,7 +239,7 @@ async function confirmarJuntar(id){
       if(!novo) return;
       const atual = (c.value||'').trim();
       if(!atual) c.value = novo;
-      else if(i !== 4 && atual !== novo && !atual.includes(novo)) c.value = i === 15 ? somarValor(atual, novo) : c.classList.contains('enum') ? renumerar(atual + '\n' + novo) : c.tagName === 'TEXTAREA' ? atual + '\n' + novo : atual + ' / ' + novo;
+      else if(!(id === 'anexo1' && i === 4) && atual !== novo && !atual.includes(novo)) c.value = (id === 'anexo1' && i === 15) ? somarValor(atual, novo) : c.classList.contains('enum') ? renumerar(atual + '\n' + novo) : c.tagName === 'TEXTAREA' ? atual + '\n' + novo : atual + ' / ' + novo;
     });
   });
   // Salva o rascunho automatico com o que juntou
