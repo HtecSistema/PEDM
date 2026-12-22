@@ -14,7 +14,7 @@ function toast(msg){
   const t=document.getElementById('toast'); t.textContent=msg; t.style.display='block';
   setTimeout(()=>t.style.display='none',3000);
 }
-function getCampos(id){ return Array.from(document.querySelectorAll('#'+id+' input:not([id^="busca"]):not(#zap-dirigente-projeto):not(#check-dirigente), #'+id+' textarea, #'+id+' select')); }
+function getCampos(id){ return Array.from(document.querySelectorAll('#'+id+' input:not([id^="busca"]):not(#zap-dirigente-projeto):not(#zap-coordenador-projeto):not(#check-dirigente):not([type="checkbox"]), #'+id+' textarea, #'+id+' select')); }
 function getChave(id){ return 'anexos_'+id; }
 function getSalvos(id){ try{ return JSON.parse(localStorage.getItem(getChave(id))||'[]'); }catch(e){ return []; } }
 function getPendentes(){ try{ return JSON.parse(localStorage.getItem(CHAVE_PEND)||'[]'); }catch(e){ return []; } }
@@ -76,7 +76,7 @@ async function enviarUm(item){
       const resp = await fetch(URL_SHEETS, {
         method:'POST',
         headers:{'Content-Type':'text/plain;charset=utf-8'},
-        body: JSON.stringify({aba:item.aba, valores:item.valores, id:item.id, acao:item.acao||'salvar', linha:item.linha, foneDirigente:item.foneDirigente||'', codigoAutenticacao:item.codigoAutenticacao||'', codigoAlteracao:item.codigoAlteracao||'', idsRascunhos:item.idsRascunhos||[]})
+        body: JSON.stringify({aba:item.aba, valores:item.valores, id:item.id, acao:item.acao||'salvar', linha:item.linha, foneDirigente:item.foneDirigente||'', foneCoordenador:item.foneCoordenador||'', codigoAutenticacao:item.codigoAutenticacao||'', codigoAlteracao:item.codigoAlteracao||'', idsRascunhos:item.idsRascunhos||[]})
       });
       const texto = await resp.text();
       let dados = {};
@@ -124,7 +124,7 @@ async function salvarRascunho(id){
   const valores = montado.valores;
   if(valores.join('').trim()===''){ toast('Preencha algo antes de salvar'); return; }
   const titulo = valores.find(v=>v.trim()!=='')||'Sem título';
-  const item = {aba:nomeAba(id), anexo:id, titulo:titulo, data:new Date().toLocaleString('pt-BR'), valores:valores, id:gerarId(), acao:'salvar_rascunho', foneDirigente:(document.getElementById('zap-dirigente-projeto')?.value||''), codigoAutenticacao:'', codigoAlteracao:''};
+  const item = {aba:nomeAba(id), anexo:id, titulo:titulo, data:new Date().toLocaleString('pt-BR'), valores:valores, id:gerarId(), acao:'salvar_rascunho', foneDirigente:(document.getElementById('zap-dirigente-projeto')?.value||''), foneCoordenador:(document.getElementById('zap-coordenador-projeto')?.value||''), codigoAutenticacao:'', codigoAlteracao:''};
   if(navigator.onLine){
     toast('⏳ Salvando rascunho...');
     const ok = await enviarUm(item);
@@ -158,6 +158,9 @@ async function abrirJuntar(id){
   if(!box) return;
   const estaAberto = box.style.display !== 'none';
   if(estaAberto){ box.style.display = 'none'; return; }
+  const camposIdent = getCampos(id);
+  if(!(camposIdent[0]?.value||'').trim()){ toast('⚠️ Primeiro preencha o Nome da congregação!'); document.querySelector('#'+id+' .busca-cong')?.focus(); return; }
+  if(!(camposIdent[2]?.value||'').trim()){ toast('⚠️ Primeiro preencha o Nome do departamento!'); camposIdent[2]?.focus(); return; }
   box.style.display = 'block';
   const div = document.getElementById('lista-juntar-'+id);
   div.innerHTML = '⏳ Buscando rascunhos...';
@@ -255,7 +258,7 @@ async function concluirAutenticar(id){
   const ok2 = await confirmar('Já concluiu de verdade? Depois de autenticar vai ficar só 1 oficial e os rascunhos vão ser apagados.');
   if(!ok2) return;
   const titulo = valores.find(v=>v.trim()!=='')||'Sem título';
-  const item = {aba:nomeAba(id), anexo:id, titulo:titulo, data:new Date().toLocaleString('pt-BR'), valores:valores, id:gerarId(), acao:'concluir', foneDirigente:(document.getElementById('zap-dirigente-projeto')?.value||''), codigoAutenticacao:codigoAtual||'', codigoAlteracao:codigoAlteracao||'', idsRascunhos:idsJuntarSelecionados.slice()};
+  const item = {aba:nomeAba(id), anexo:id, titulo:titulo, data:new Date().toLocaleString('pt-BR'), valores:valores, id:gerarId(), acao:'concluir', foneDirigente:(document.getElementById('zap-dirigente-projeto')?.value||''), foneCoordenador:(document.getElementById('zap-coordenador-projeto')?.value||''), codigoAutenticacao:codigoAtual||'', codigoAlteracao:codigoAlteracao||'', idsRascunhos:idsJuntarSelecionados.slice()};
   if(!navigator.onLine){ toast('⚠️ Precisa de internet pra concluir e autenticar!'); return; }
   toast('⏳ Concluindo e autenticando...');
   const ok = await enviarUm(item);
@@ -461,6 +464,7 @@ function initBuscaCong(){
       d.addEventListener('click', ()=>{
         input.value = nome;
         caixa.style.display='none';
+        document.getElementById('input-dirigente').focus();
         document.querySelectorAll('[data-sync="congregacao"]').forEach(outro=>{ outro.value = nome; });
         try{
           const atual = JSON.parse(localStorage.getItem('admip_ident')||'{}');
@@ -501,7 +505,6 @@ function initBuscaCong(){
 window.addEventListener('load', verificarPendentes);
 window.addEventListener('load', initEnum);
 window.addEventListener('load', initSyncIdent);
-window.addEventListener('load', travarIdent);
 window.addEventListener('load', initRascunhoAuto);
 window.addEventListener('load', carregarCongregacoes);
 window.addEventListener('online', verificarPendentes);
@@ -560,60 +563,7 @@ function formatarZap(el){
   el.value = v;
 }
 
+// ===== SEM TRAVAMENTO =====
+function estaTravado(){ return false; }
+function travarIdent(){ return; }
 
-// ===== TRAVA IGREJA / CONGREGACAO / DEPARTAMENTO POR CELULAR =====
-let codigoTroca = '';
-
-function estaTravado(){
-  try{
-    var ident = JSON.parse(localStorage.getItem('admip_ident')||'{}');
-    return !!(ident.congregacao && ident.departamento);
-  }catch(e){ return false; }
-}
-
-function travarIdent(){
-  if(!estaTravado()) return;
-  var ident = JSON.parse(localStorage.getItem('admip_ident')||'{}');
-  // Trava SÓ congregação + departamento no Anexo I
-  document.querySelectorAll('#anexo1 [data-sync="congregacao"], #anexo1 [data-sync="departamento"]').forEach(function(c){
-    c.readOnly = true;
-    if(c.tagName === 'SELECT') c.disabled = true;
-    c.style.background = '#f1f5f9';
-    c.style.opacity = '0.8';
-  });
-  var topo = document.querySelector('.top .subtitulo');
-  if(topo) topo.textContent = 'Você está em: ' + ident.congregacao + ' / ' + ident.departamento;
-  var btn = document.getElementById('btn-trocar-igreja');
-  if(btn) btn.style.display = 'block';
-}
-
-function destravarIdent(){
-  // 1 - gera código e manda no Zap do dirigente
-  var zap = (document.getElementById('zap-dirigente-projeto')?.value || '').replace(/\D/g,'');
-  if(zap.length < 10){ toast('⚠️ Primeiro preencha o Zap do dirigente!'); return; }
-  if(zap.length === 10 || zap.length === 11) zap = '55' + zap;
-  codigoTroca = String(Math.floor(100000 + Math.random()*900000));
-  var msg = 'Ola! Codigo ADMIP 360 - Trocar igreja:\n\nCodigo: ' + codigoTroca + '\n\nDigite esse codigo no formulario para liberar a troca de igreja / departamento.';
-  window.open('https://wa.me/'+zap+'?text='+encodeURIComponent(msg),'_blank');
-  toast('📲 Código enviado no Zap do dirigente!');
-  // 2 - pede o código que chegou
-  setTimeout(function(){
-    var codigo = prompt('Digite o código que chegou no Zap do dirigente:');
-    if(codigo && codigo.trim() === codigoTroca){
-      localStorage.removeItem('admip_ident');
-      document.querySelectorAll('#anexo1 [data-sync="congregacao"], #anexo1 [data-sync="departamento"]').forEach(function(c){
-        c.readOnly = false;
-        c.disabled = false;
-        c.value = '';
-        c.style.background = '';
-        c.style.opacity = '1';
-      });
-      // Volta o titulo normal
-      var topo = document.querySelector('.top .subtitulo');
-      if(topo) topo.textContent = 'PEDM - Planejamento Estratégico e Diagnóstico do Ministério';
-      toast('Pode trocar agora. Depois que salvar, vai travar de novo.');
-    } else {
-      toast('⚠️ Código errado. Não pode trocar.');
-    }
-  }, 500);
-}
