@@ -208,6 +208,13 @@ function renumerar(texto){
     .map(function(l){ return l.replace(/^\d+\s*[.)-]\s*/, ""); });
   return linhas.map(function(l, i){ return (i+1) + ". " + l; }).join("\n");
 }
+
+function somarValor(a, b){
+  function num(v){ return parseFloat(String(v||'').replace(/\./g,'').replace(',','.').replace(/[^\d.]/g,'')) || 0; }
+  var total = num(a) + num(b);
+  return total.toFixed(2).replace('.', ',');
+}
+
 async function confirmarJuntar(id){
   const checks = document.querySelectorAll('#juntar-'+id+' input[type="checkbox"]:checked');
   if(!checks.length){ toast('Marca pelo menos 1 rascunho pra juntar'); return; }
@@ -220,6 +227,10 @@ async function confirmarJuntar(id){
     const r = rascunhosJuntar[idx];
     if(!r) return;
     idsJuntarSelecionados.push(r.id);
+    var fDir = document.getElementById('zap-dirigente-projeto');
+    var fCoord = document.getElementById('zap-coordenador-projeto');
+    if(fDir && r.foneDirigente && !fDir.value) fDir.value = r.foneDirigente;
+    if(fCoord && r.foneCoordenador && !fCoord.value) fCoord.value = r.foneCoordenador;
     const vals = r.valores || [];
     // Junta campo por campo: se esta vazio, pega do rascunho. Se os dois tem e sao diferentes, concatena.
     campos.forEach(function(c, i){
@@ -227,7 +238,7 @@ async function confirmarJuntar(id){
       if(!novo) return;
       const atual = (c.value||'').trim();
       if(!atual) c.value = novo;
-            else if(atual !== novo && !atual.includes(novo)) c.value = c.classList.contains('enum') ? renumerar(atual + '\n' + novo) : atual + '\n' + novo;
+      else if(i !== 4 && atual !== novo && !atual.includes(novo)) c.value = i === 15 ? somarValor(atual, novo) : c.classList.contains('enum') ? renumerar(atual + '\n' + novo) : c.tagName === 'TEXTAREA' ? atual + '\n' + novo : atual + ' / ' + novo;
     });
   });
   // Salva o rascunho automatico com o que juntou
