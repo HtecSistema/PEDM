@@ -227,7 +227,7 @@ async function confirmarJuntar(id){
       if(!novo) return;
       const atual = (c.value||'').trim();
       if(!atual) c.value = novo;
-      else if(atual !== novo && !atual.includes(novo)) c.value = atual + '\n---\n' + novo;
+            else if(atual !== novo && !atual.includes(novo)) c.value = c.classList.contains('enum') ? renumerar(atual + '\n' + novo) : atual + '\n' + novo;
     });
   });
   // Salva o rascunho automatico com o que juntou
