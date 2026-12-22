@@ -200,6 +200,14 @@ async function abrirJuntar(id){
     div.innerHTML = '<div class="vazio">Sem internet pra buscar rascunhos. Tenta de novo com internet.</div>';
   }
 }
+
+function renumerar(texto){
+  var linhas = String(texto || "").split("\n")
+    .map(function(l){ return l.trim(); })
+    .filter(function(l){ return l && l !== "---"; })
+    .map(function(l){ return l.replace(/^\d+\s*[.)-]\s*/, ""); });
+  return linhas.map(function(l, i){ return (i+1) + ". " + l; }).join("\n");
+}
 async function confirmarJuntar(id){
   const checks = document.querySelectorAll('#juntar-'+id+' input[type="checkbox"]:checked');
   if(!checks.length){ toast('Marca pelo menos 1 rascunho pra juntar'); return; }
