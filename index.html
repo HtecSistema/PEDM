@@ -42,10 +42,8 @@
 
 <button id="btn-trocar-igreja" onclick="destravarIdent()" style="display:none;width:100%;margin:8px 0;padding:10px;border-radius:10px;border:1px solid #0f172a;background:#fff;font-weight:800">🔓 Trocar de igreja / departamento</button>
 
-
-
-<div class="linha-data">
-  <div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;grid-template-areas:'cong dept' 'dirigente contatoDir' 'coordenador contatoCoord'">
+  <div style="grid-area:cong">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
       <label style="margin-top:0">Nome da congregação</label>
       <span class="aviso-cong" style="font-size:11px;opacity:.6;white-space:nowrap"></span>
@@ -55,20 +53,21 @@
       <div id="lista-congregacoes" class="lista-sugestoes"></div>
     </div>
   </div>
-  <div>
+  <div style="grid-area:dirigente">
     <label style="margin-top:0">Nome do dirigente</label>
     <input data-sync="dirigente" id="input-dirigente">
   </div>
-  <div style="flex:0 0 165px;max-width:165px">
+  <div style="grid-area:contatoDir">
     <label style="margin-top:0">Contato</label>
     <input id="zap-dirigente-projeto" inputmode="tel" placeholder="(91) 98603-2155" maxlength="15" oninput="formatarZap(this)">
   </div>
-</div>
-
-<div class="linha-data">
-  <div><label style="margin-top:0">Nome do departamento</label><select data-sync="departamento" onchange="if(this.value) document.querySelector('#anexo1 [data-sync=&quot;coordenador&quot;]').focus()"><option value="">Selecione...</option><option>BRASA VIVA</option><option>EBD - ESCOLA BIBLICA DOMINICAL</option><option>HEROINAS DA FE</option><option>HEROIS DA FE</option><option>JARDIM DE DEUS</option><option>MISSOES</option><option>NOVO DISCIPULO</option><option>SEADEMIP</option><option>SHALOM</option><option>TARDE DA VITORIA</option></select></div>
-  <div><label style="margin-top:0">Coordenador / Responsável</label><input data-sync="coordenador"></div>
-  <div style="flex:0 0 165px;max-width:165px">
+  <div style="grid-area:dept">
+    <label style="margin-top:0">Nome do departamento</label><select data-sync="departamento" onchange="if(this.value) document.querySelector('#anexo1 [data-sync=&quot;coordenador&quot;]').focus()"><option value="">Selecione...</option><option>BRASA VIVA</option><option>EBD - ESCOLA BIBLICA DOMINICAL</option><option>HEROINAS DA FE</option><option>HEROIS DA FE</option><option>JARDIM DE DEUS</option><option>MISSOES</option><option>NOVO DISCIPULO</option><option>SEADEMIP</option><option>SHALOM</option><option>TARDE DA VITORIA</option></select>
+  </div>
+  <div style="grid-area:coordenador">
+    <label style="margin-top:0">Coordenador / Responsável</label><input data-sync="coordenador">
+  </div>
+  <div style="grid-area:contatoCoord">
     <label style="margin-top:0">Contato</label>
     <input id="zap-coordenador-projeto" inputmode="tel" placeholder="(91) 98603-2155" maxlength="15" oninput="formatarZap(this)">
   </div>
@@ -79,8 +78,6 @@
     <label style="margin-top:0">Nome do projeto</label><input>
   </div>
 </div>
-
-
 
   <label>Prioridade institucional relacionada</label><p class="sub" style="margin-bottom:5px">Fale do grau de importância e urgência que o projeto possui em relação aos objetivos do ministério e sua missão</p><textarea class="enum"></textarea>
   <label>Justificativa</label><p class="sub" style="margin-bottom:5px">Explique porque o projeto é necessário, qual solução traz</p><textarea class="enum"></textarea>
