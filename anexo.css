@@ -288,14 +288,19 @@ body{
 
 /* Barra de botoes de baixo */
 .acoes{
-  gap:8px;
-  padding:10px;
+  gap:4px;
+  padding:8px 6px;
 }
 .acoes button{
+  flex:1 1 0;
+  min-width:0;
   cursor:pointer;
   min-height:52px;
-  padding:12px 16px;
-  font-size:11px;
+  padding:8px 2px;
+  font-size:10px;
+  line-height:1.15;
+  white-space:normal;
+  overflow-wrap:break-word;
   font-weight:800;
   border:none;
   border-radius:12px;
